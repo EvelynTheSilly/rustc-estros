@@ -97,8 +97,8 @@ impl Capability {
     #[stable(feature = "estros", since = "1.0.0")]
     pub fn has_content(&self) -> Option<bool> {
         match unsafe { cap_has_content(self.id) } as i64 {
-            0 => Some(true),
-            1 => Some(false),
+            1 => Some(true),
+            0 => Some(false),
             _ => None,
         }
     }
