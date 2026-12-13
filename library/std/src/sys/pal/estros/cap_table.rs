@@ -3,6 +3,7 @@
 use crate::collections::HashMap;
 use crate::sync::{OnceLock, RwLock};
 use crate::sys::cap::{Capability, message::Message};
+use crate::sys::syscalls::get_pid;
 
 /// TODO: DOCS
 #[stable(feature = "estros", since = "1.0.0")]
@@ -15,9 +16,13 @@ fn cap_table() -> &'static RwLock<CapTable> {
 }
 
 fn load_cap_table() -> Option<CapTable> {
-    let cap = unsafe { Capability::from_id(0) };
-    let message = cap.wait_message()?;
-    parse_stream(&message)
+    if unsafe { get_pid() != 0 } {
+        let cap = unsafe { Capability::from_id(0) };
+        let message = cap.wait_message()?;
+        parse_stream(&message)
+    } else {
+        None
+    }
 }
 
 /// TODO: DOCS
