@@ -49,12 +49,21 @@ impl Message {
     /// TODO: DOC
     #[stable(feature = "estros", since = "1.0.0")]
     pub fn drain(&self) -> Option<Vec<u8>> {
+        // the kernel closes the channel once a message has been fully consumed;
+        // that means "no more data", not "something went wrong"
+        const ERR_CLOSED: i64 = -5;
         let mut out = Vec::new();
         let mut buf = [0u8; 64];
         loop {
-            let n = self.read_bytes(&mut buf)?;
+            let ret = unsafe {
+                syscalls::read_message(self.cid, self.mid, buf.as_mut_ptr(), buf.len()) as i64
+            };
+            if ret < 0 {
+                return if ret == ERR_CLOSED { Some(out) } else { None };
+            }
+            let n = ret as usize;
             out.extend_from_slice(&buf[..n]);
-            if n < 64 {
+            if n < buf.len() {
                 break;
             }
         }
