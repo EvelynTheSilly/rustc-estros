@@ -22,17 +22,15 @@ let
   estrosTriple = "aarch64-estros";
   llvmPackages = pkgs.llvmPackages_22;
 
-  # Flake source minus the in-tree `x vendor` output. vendor/ is currently
-  # staged in the git index (cleanup pending); excluding it here keeps the
-  # build source sane (~700 MB instead of ~2.6 GB) and is a no-op once the
-  # index is cleaned. We generate our own vendor/ via the FOD below anyway.
+  # Filter the in-tree `x vendor` output at build time so evaluation only
+  # references the locked source path. We generate our own vendor/ via the FOD
+  # below anyway.
   srcRoot = self.outPath;
-  cleanSrc = builtins.path {
-    path = srcRoot;
-    name = "rustc-estros-src";
-    filter =
-      path: type: !(type == "directory" && path == srcRoot + "/vendor");
-  };
+  cleanSrc = pkgs.runCommand "rustc-estros-src" { } ''
+    mkdir -p $out
+    find ${srcRoot} -mindepth 1 -maxdepth 1 ! -name vendor \
+      -exec cp -a {} $out/ \;
+  '';
 
   # The `library/backtrace` submodule (backtrace-rs), pinned to the same commit
   # as the gitlink in HEAD. std compiles it inline via
